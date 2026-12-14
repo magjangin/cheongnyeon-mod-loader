@@ -1,0 +1,9 @@
+.gitignore
+__pycache__/
+*.pyc
+*.zip
+*.rgss2a
+*.bak
+rgss2a_unpacked/
+scratch/
+modloader.log
