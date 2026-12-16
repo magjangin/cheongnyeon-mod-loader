@@ -1,13 +1,22 @@
 #==============================================================================
 # ■ 05_hook_dumper.rb
-#   Unity의 Assembly-CSharp / dump.cs 처럼 이 게임에서 후킹 가능한 모든 클래스,
-#   메서드 시그니처, 원본 RGSS2 스크립트, 스위치/변수/맵/커먼이벤트를
+#   Unity의 Assembly-CSharp / dump.cs 처럼 이 게임에서 후킹 가능한 모든 게임 클래스,
+#   실제 파라미터 시그니처, 원본 RGSS2 스크립트, 스위치/변수/맵/커먼이벤트를
 #   게임 폴더 내 'HookDump\' (Mods 폴더 옆)에 자동 생성합니다.
 #   - hwa key\config.txt 에서 dump_hooks = true 로 저장하면 실시간으로 즉시 생성!
 #==============================================================================
 module HookDumper
   OUT_DIR     = "HookDump"
   SCRIPTS_DIR = "HookDump/Scripts_Source"
+
+  RUBY_STDLIB_NAMES = %w[
+    Array Bignum Binding Class Comparable Continuation Data Dir Enumerable
+    Exception FalseClass File FileTest Fixnum Float GC Hash IO Integer Kernel
+    Marshal MatchData Math Method Module NilClass Numeric Object ObjectSpace
+    Precision Proc Process Range Regexp Signal String Struct Symbol Thread
+    ThreadGroup Time TrueClass UnboundMethod Win32API Zlib Interrupt SystemExit
+    SignalException Fatal
+  ]
 
   @dumped_this_toggle = false
 
@@ -36,25 +45,119 @@ module HookDumper
     s
   end
 
+  def self.ruby_stdlib_module?(m)
+    n = m.name.to_s
+    return true if n.empty?
+    return true if n =~ /\A(?:Errno|File|IO|Zlib|Struct|Process|Signal|GC|Marshal|Math|ObjectSpace|Thread)::/
+    return true if RUBY_STDLIB_NAMES.include?(n)
+    return true if m.is_a?(Class) && (m <= Exception) && n != "RGSSError" && n != "Reset" rescue false
+    false
+  end
+
+  def self.category_of(name)
+    return [1, "Game Logic (Game_*)"]       if name =~ /\AGame_/
+    return [2, "Scenes (Scene_*)"]          if name =~ /\AScene_/
+    return [3, "UI & Sprites (Window_*, Sprite*)"] if name =~ /\A(?:Window_|Sprite)/
+    return [4, "RGSS Engine & RPG Data"]    if name =~ /\A(?:RPG|Graphics|Input|Audio|Bitmap|Color|Font|Plane|Rect|Sprite|Table|Tilemap|Tone|Viewport|Window|Vocab|Sound|Cache|RGSSError)\b/
+    return [5, "ModLoader & Loaded Mods"]   if name =~ /\A(?:ModLoader|HwaKeyConfig|StorySkip|WindowResize|HookDumper)\b/
+    [0, "Custom Game Scripts (이 게임 고유 모듈/클래스)"]
+  end
+
   #--------------------------------------------------------------------------
-  # 1) RGSS_Reference.rb : 런타임 전체 클래스/모듈 & 메서드 시그니처 덤프 (dump.cs 대응)
+  # 1) Scripts_Source/*.rb 추출 + 실제 파라미터 시그니처 파싱 (0바이트/구분선 제외)
   #--------------------------------------------------------------------------
-  def self.dump_rgss_reference
+  def self.dump_scripts_and_parse_sigs
+    Dir.mkdir(SCRIPTS_DIR) unless File.directory?(SCRIPTS_DIR)
+    # 이전 덤프의 0바이트/잔여 파일 정리
+    Dir.glob(File.join(SCRIPTS_DIR, "*.rb")).each { |p| File.delete(p) rescue nil }
+
+    scripts = nil
+    ["Data/scripts.rvdata", "Data/Scripts.rvdata"].each do |p|
+      begin
+        scripts = load_data(p)
+        break if scripts
+      rescue Exception
+      end
+    end
+    return [0, {}, []] unless scripts.is_a?(Array)
+
+    sigs = {}
+    custom_scripts = []
+    index_lines = ["# Scripts_Source Index (non-empty scripts only)\n"]
+    count = 0
+    in_custom_zone = false
+
+    scripts.each_with_index do |entry, idx|
+      _sid, name, comp = entry[0], entry[1].to_s, entry[2]
+      in_custom_zone = true  if name.include?("소재")
+      in_custom_zone = false if name.include?("메인") || name == "ModLoader" || name == "Main"
+
+      code = ""
+      begin
+        code = Zlib::Inflate.inflate(comp) if comp && !comp.empty?
+      rescue Exception => e
+        code = "# Inflate error: #{e.message}\n"
+      end
+      next if code.strip.empty?
+
+      fname = sprintf("%03d_%s.rb", idx, safe_filename(name))
+      File.open(File.join(SCRIPTS_DIR, fname), "wb") { |f| f.write(code) }
+      index_lines << sprintf("[%03d] %-32s (%6d bytes) -> %s\n", idx, name, code.size, fname)
+      count += 1
+
+      # Parse class/module + def real parameter names
+      cur_ctx = nil
+      defined_types = []
+      code.each_line do |line|
+        if line =~ /^\s*(?:class|module)\s+([A-Z][A-Za-z0-9_:]*)/
+          cur_ctx = $1
+          defined_types << cur_ctx unless defined_types.include?(cur_ctx)
+        elsif cur_ctx && line =~ /^\s*def\s+(self\.)?([a-zA-Z0-9_?!=\[\]\+\-\*\/]+)\s*(\([^)]*\))?/
+          is_self = !$1.nil?
+          mname = $2
+          params = $3 ? $3.strip : ""
+          key = is_self ? "#{cur_ctx}.#{mname}" : "#{cur_ctx}##{mname}"
+          sigs[key] = params
+        end
+      end
+
+      if in_custom_zone
+        custom_scripts << {
+          :idx => idx,
+          :name => name,
+          :fname => fname,
+          :size => code.size,
+          :types => defined_types
+        }
+      end
+    end
+
+    File.open(File.join(OUT_DIR, "Scripts_Index.txt"), "w") { |f| f.write(index_lines.join) }
+    [count, sigs, custom_scripts]
+  end
+
+  #--------------------------------------------------------------------------
+  # 2) RGSS_Reference.rb : 게임·엔진·커스텀 클래스만 깔끔하게 분류 & 실제 파라미터 표기
+  #--------------------------------------------------------------------------
+  def self.dump_rgss_reference(sigs)
     path = File.join(OUT_DIR, "RGSS_Reference.rb")
     mods = []
     ObjectSpace.each_object(Module) do |m|
-      n = m.name
-      next if n.nil? || n.empty?
-      next if n =~ /\A(?:Errno|GC|Marshal|Math|ObjectSpace|Process|Signal|Struct|Thread|FileTest|Precision|Comparable|Enumerable|Kernel)\b/
+      next if ruby_stdlib_module?(m)
       mods << m
     end
-    mods.sort! { |a, b| a.name <=> b.name }
+    mods.sort! do |a, b|
+      ca = category_of(a.name)[0]
+      cb = category_of(b.name)[0]
+      (ca == cb) ? (a.name <=> b.name) : (ca <=> cb)
+    end
 
     File.open(path, "w") do |f|
       f.puts "#=============================================================================="
       f.puts "# RGSS_Reference.rb (Auto-generated by Cheongnyeon ModLoader v#{ModLoader::VERSION})"
       f.puts "# Generated at: #{Time.now}"
-      f.puts "# Total classes/modules: #{mods.size}"
+      f.puts "# Filtered Game / RGSS / Custom classes & modules: #{mods.size}"
+      f.puts "# (Ruby built-in stdlib & Exception noise excluded)"
       f.puts "#------------------------------------------------------------------------------"
       f.puts "# [후킹 예시 - Ruby alias 방식 (Harmony Prefix/Postfix 대응)]"
       f.puts "#   class Game_Player"
@@ -67,12 +170,21 @@ module HookDumper
       f.puts "#=============================================================================="
       f.puts ""
 
+      last_cat = nil
       mods.each do |m|
+        cat_id, cat_label = category_of(m.name)
+        if cat_id != last_cat
+          f.puts "#=============================================================================="
+          f.puts "# ■ #{cat_label}"
+          f.puts "#=============================================================================="
+          f.puts ""
+          last_cat = cat_id
+        end
+
         kind = m.is_a?(Class) ? "class" : "module"
         sup = (m.is_a?(Class) && m.superclass && m.superclass != Object) ? " < #{m.superclass.name}" : ""
         f.puts "#{kind} #{m.name}#{sup}"
 
-        # Constants (compact)
         consts = m.constants.sort rescue []
         unless consts.empty?
           preview = consts.first(12).join(", ")
@@ -80,34 +192,36 @@ module HookDumper
           f.puts "  # Constants: #{preview}"
         end
 
-        # Singleton (class) methods
         s_methods = m.methods(false).sort rescue []
         s_methods.each do |mn|
           ar = m.method(mn).arity rescue 0
-          f.puts "  def self.#{mn}#{format_args(ar)}; end"
+          p_str = sigs["#{m.name}.#{mn}"] || format_args(ar)
+          f.puts "  def self.#{mn}#{p_str}; end"
         end
 
-        # Instance methods (public + protected + private defined directly on m)
         pub_m  = m.public_instance_methods(false).sort rescue []
         prot_m = m.protected_instance_methods(false).sort rescue []
         priv_m = m.private_instance_methods(false).sort rescue []
 
         pub_m.each do |mn|
           ar = m.instance_method(mn).arity rescue 0
-          f.puts "  def #{mn}#{format_args(ar)}; end"
+          p_str = sigs["#{m.name}##{mn}"] || format_args(ar)
+          f.puts "  def #{mn}#{p_str}; end"
         end
         unless prot_m.empty?
           f.puts "  protected"
           prot_m.each do |mn|
             ar = m.instance_method(mn).arity rescue 0
-            f.puts "  def #{mn}#{format_args(ar)}; end"
+            p_str = sigs["#{m.name}##{mn}"] || format_args(ar)
+            f.puts "  def #{mn}#{p_str}; end"
           end
         end
         unless priv_m.empty?
           f.puts "  private"
           priv_m.each do |mn|
             ar = m.instance_method(mn).arity rescue 0
-            f.puts "  def #{mn}#{format_args(ar)}; end"
+            p_str = sigs["#{m.name}##{mn}"] || format_args(ar)
+            f.puts "  def #{mn}#{p_str}; end"
           end
         end
 
@@ -116,40 +230,6 @@ module HookDumper
       end
     end
     mods.size
-  end
-
-  #--------------------------------------------------------------------------
-  # 2) Scripts_Source/*.rb : 게임 내장 Scripts.rvdata 전체 소스 추출 (ILSpy 대응)
-  #--------------------------------------------------------------------------
-  def self.dump_scripts_source
-    Dir.mkdir(SCRIPTS_DIR) unless File.directory?(SCRIPTS_DIR)
-    scripts = nil
-    ["Data/scripts.rvdata", "Data/Scripts.rvdata"].each do |p|
-      begin
-        scripts = load_data(p)
-        break if scripts
-      rescue Exception
-      end
-    end
-    return 0 unless scripts.is_a?(Array)
-
-    count = 0
-    index_lines = ["# Scripts_Source Index (#{scripts.size} sections)\n"]
-    scripts.each_with_index do |entry, idx|
-      sid, name, comp = entry[0], entry[1].to_s, entry[2]
-      code = ""
-      begin
-        code = Zlib::Inflate.inflate(comp) if comp && !comp.empty?
-      rescue Exception => e
-        code = "# Inflate error: #{e.message}\n"
-      end
-      fname = sprintf("%03d_%s.rb", idx, safe_filename(name))
-      File.open(File.join(SCRIPTS_DIR, fname), "wb") { |f| f.write(code) }
-      index_lines << sprintf("[%03d] %-32s (%6d bytes) -> %s\n", idx, name, code.size, fname)
-      count += 1
-    end
-    File.open(File.join(OUT_DIR, "Scripts_Index.txt"), "w") { |f| f.write(index_lines.join) }
-    count
   end
 
   #--------------------------------------------------------------------------
@@ -202,17 +282,25 @@ module HookDumper
   end
 
   #--------------------------------------------------------------------------
-  # 4) Hookable_Summary.md : 모더용 핵심 후킹 포인트 치트시트
+  # 4) Hookable_Summary.md : 모더용 핵심 후킹 포인트 + 이 게임 고유 커스텀 스크립트 표
   #--------------------------------------------------------------------------
-  def self.dump_summary(class_count, script_count)
+  def self.dump_summary(class_count, script_count, custom_scripts)
     path = File.join(OUT_DIR, "Hookable_Summary.md")
     File.open(path, "w") do |f|
       f.puts "# 청년이여 그곳을 나와라 — Hookable Reference Summary"
       f.puts ""
       f.puts "- **생성 시각:** #{Time.now}"
-      f.puts "- **덤프된 클래스/모듈:** #{class_count}개 → `RGSS_Reference.rb` (Unity `dump.cs` 대응)"
-      f.puts "- **추출된 게임 스크립트:** #{script_count}개 → `Scripts_Source/` (ILSpy 디컴파일 대응)"
+      f.puts "- **덤프된 게임/RGSS 클래스·모듈:** #{class_count}개 → `RGSS_Reference.rb` (Ruby 기본 노이즈 제외 + 실제 파라미터명 추출)"
+      f.puts "- **추출된 게임 스크립트:** #{script_count}개 → `Scripts_Source/` (0바이트 빈 섹션 제외)"
       f.puts "- **맵/커먼이벤트/스위치/변수 표:** `Maps_And_CommonEvents.txt`"
+      f.puts ""
+      f.puts "## 이 게임 고유 커스텀 스크립트 (`Scripts_Source/`)"
+      f.puts "| 섹션 | 스크립트 이름 | 정의된 클래스/모듈 | 파일 |"
+      f.puts "|---|---|---|---|"
+      custom_scripts.each do |cs|
+        types_str = cs[:types].empty? ? "-" : cs[:types].first(5).map { |t| "`#{t}`" }.join(", ")
+        f.puts "| #{sprintf('%03d', cs[:idx])} | #{cs[:name]} | #{types_str} | `Scripts_Source/#{cs[:fname]}` |"
+      end
       f.puts ""
       f.puts "## 주요 후킹 포인트 (Ruby Mod: `Mods/*.rb`)"
       f.puts "| 대상 클래스 | 대표 메서드 | 활용 예시 |"
@@ -237,14 +325,14 @@ module HookDumper
 
   def self.run_dump!
     Dir.mkdir(OUT_DIR) unless File.directory?(OUT_DIR)
-    log("Generating hookable reference dump into '#{OUT_DIR}'...")
+    log("Generating clean hookable reference dump into '#{OUT_DIR}'...")
     t0 = Time.now
-    cls_cnt = dump_rgss_reference
-    scr_cnt = dump_scripts_source
+    scr_cnt, sigs, custom_scripts = dump_scripts_and_parse_sigs
+    cls_cnt = dump_rgss_reference(sigs)
     dump_game_data_tables
-    dump_summary(cls_cnt, scr_cnt)
+    dump_summary(cls_cnt, scr_cnt, custom_scripts)
     dt = sprintf("%.2fs", Time.now - t0)
-    log("Done (#{dt})! #{cls_cnt} classes/modules -> RGSS_Reference.rb, #{scr_cnt} scripts -> Scripts_Source/")
+    log("Done (#{dt})! #{cls_cnt} game classes -> RGSS_Reference.rb, #{scr_cnt} scripts -> Scripts_Source/ (#{custom_scripts.size} custom)")
   rescue Exception => e
     ModLoader.error("HookDumper failed: #{e.class}: #{e.message}") if defined?(ModLoader)
   end
