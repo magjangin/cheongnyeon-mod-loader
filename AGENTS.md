@@ -29,6 +29,7 @@
 - `Scene_Map#do_load_game` (`Mods/01_title_visibility_fix.rb`): `Save#{file_id}.rvdata` 부재 시 크래시 방지 및 타이틀 상단 HUD 표시
 - `Game_Map#setup` / `Game_Interpreter#command_231, 354` (`Mods/02_wall_trap_disabler.rb`): 벽 트랩 무효화 및 전체 트랩 무적
 - `StorySkip` / `Game_Interpreter#command_101, 221..225, 230` / `Window_Message#update` (`Mods/03_story_skip.rb`): `story_skip` 설정, `Ctrl` 홀드, `F6` 토글 기반 스토리·컷신 스킵
+- `WindowResize` / `Graphics.update` (`Mods/04_window_resize.rb`): `WS_THICKFRAME | WS_MAXIMIZEBOX` 활성화, `AdjustWindowRectEx` + `SetWindowPos`로 시작 해상도(`1280×720` 등 커스텀 가능) 적용, `F7` 프리셋 순환, `F11` 보더리스 전체화면 토글
 
 ## 5. 실패 이력 (Dead Ends & Pitfalls)
 1. **Windows `ACP=65001` (UTF-8 Beta)에서 `Game.ini` 제목 깨짐:** 원본 `Game.ini`가 `CP949`로 인코딩되어 있어 창 제목이 깨졌음 → `Game.ini`를 `UTF-8`로 변환해 해결.
@@ -36,6 +37,7 @@
 3. **타이틀 맵(`OW_MAP_TITLE`, `Section097`) `Save1.rvdata` 크래시:** `FileTest.exist?` 검사 없이 `File.open` 호출 → `01_title_visibility_fix.rb`에서 사전 체크 추가.
 4. **`deploy.bat` UTF-8 + LF 줄바꿈 시 `cmd.exe` 파싱 깨짐:** `chcp 65001`과 LF 줄바꿈이 만나면 다음 줄 앞바이트가 잘리는 `cmd.exe` 버그 → 순수 ASCII 1줄 래퍼(`deploy.bat`)에서 `tools/deploy.py`를 호출하도록 변경해 해결.
 5. **x86 `__stdcall` 익스포트 네임 맹글링:** MSVC `/LD` 기본 빌드 시 `__stdcall` 함수가 `_Mod_OnLoad@0`로 맹글링됨 → `.def` 파일(`sample_mod.def`)로 unmangled C 심볼 익스포트하여 `GetProcAddress`/`Win32API`와 정확히 일치시킴.
+6. **`Main` 이전 `SetWindowPos` 호출 시 RGSS2 조기 종료:** `ModLoader.load_all` 단계에서 `SetWindowPos`를 바로 호출하면 RGSS2 창 초기화 완료 전이라 프로세스가 종료됨 → `Graphics.update` 첫 프레임에서 지연 적용(`apply_initial`)하여 `1280×720` 전체 화면 스케일링 안정화.
 
 ## 6. 빌드 및 배포
 - 샘플 Native x86 DLL 빌드: `native_sdk\build_sample.bat` (Visual Studio C++ x86 `vcvars32.bat` 사용)

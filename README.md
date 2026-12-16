@@ -9,11 +9,16 @@ RPG Maker VX (`RGSS202E.dll`, x86) 기반 인디 게임 **《청년이여 그곳
   - `Mods\*.dll` 및 `Mods\*\*.dll`을 자동 스캔하여 PE 아키텍처(x86/x64/.NET)를 사전 검증한 뒤 `LoadLibraryW`로 로드합니다.
   - 선택적 라이프사이클 콜백(`Mod_GetInfo`, `Mod_OnLoad`, `Mod_OnUpdate`, `Mod_OnMapLoad`, `Mod_OnUnload`)을 자동 바인딩하여 호출합니다.
   - [`native_sdk/`](native_sdk/)에 C/C++ 헤더(`cheongnyeon_mod_sdk.h`), 샘플 DLL 소스(`sample_mod.c`), x86 빌드 스크립트(`build_sample.bat`)를 제공합니다.
+- **창 크기 자유 조절 (`Mods/04_window_resize.rb`):**
+  - 기본 544×416 고정 창 제한을 해제해 마우스 드래그 리사이즈 및 최대화 버튼을 활성화하고, `1280×720` 등 원하는 해상도(`hwa key\config.txt`의 `window_width`, `window_height`, `window_resizable`)로 클라이언트 영역을 자동 스케일링합니다.
+  - 인게임 **`F7`**: 해상도 프리셋 순환 (`544×416` → `816×624` → `1088×832` → `1280×720` → `1600×900` → `1920×1080`)
+  - 인게임 **`F11`**: 테두리 없는 전체화면(Borderless Fullscreen) 토글
 - **스토리 스킵 (`Mods/03_story_skip.rb`):**
   - `hwa key\config.txt`의 `story_skip = true` 또는 인게임 **`Ctrl` 홀드**(누르는 동안 스킵) / **`F6` 토글**(ON/OFF)로 대화창과 컷신 대기/페이드/색조/플래시/쉐이크를 즉시 스킵합니다.
   - 선택지(`102`), 숫자 입력(`103`), 타이틀 맵(`Map001`) 및 병렬 처리 타이머 이벤트는 건드리지 않아 진행이 꼬이지 않으며, 스킵된 대사는 콘솔에 `[SKIP]` 로그로 남습니다.
 - **`hwa key` 텍스트 설정 (`hwa key\config.txt`):**
   - `console = true` : MelonLoader 스타일 콘솔 창 표시 여부
+  - `window_width = 1280` / `window_height = 720` / `window_resizable = true` : 시작 창 해상도 및 마우스 리사이즈 허용 (`0`이면 기본 544×416)
   - `story_skip = false` : 스토리/대화/컷신 자동 스킵
   - `wall_trap_off = true` : 벽 관련 트랩 무효화 (`Map002`, `Map006`, `Map059` 등 31개 이벤트)
   - `all_trap_god = false` : 전체 트랩 무적 (모든 `gameover*` 픽처 및 타이틀 복귀 차단)

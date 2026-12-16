@@ -37,7 +37,7 @@ class Scene_Map
       status = "hwa key | 스킵:#{$mod_story_skip ? 'ON' : 'OFF'}  벽무효:#{$mod_wall_trap_off ? 'ON' : 'OFF'}  무적:#{$mod_all_trap_god ? 'ON' : 'OFF'}  2배속:#{$mod_speed_boost ? 'ON' : 'OFF'}  DLL:#{dll_cnt}"
       @mod_badge.bitmap.draw_text(4, 2, 526, 18, status)
       @mod_badge.bitmap.font.color = Color.new(140, 225, 255)
-      @mod_badge.bitmap.draw_text(4, 21, 526, 18, "스토리 스킵: Ctrl 홀드 또는 F6 토글 (선택지에서는 자동 정지)")
+      @mod_badge.bitmap.draw_text(4, 21, 526, 18, "스킵: Ctrl 홀드 / F6 토글 | 창크기: 드래그 / F7 프리셋 / F11 전체화면")
       @mod_badge.bitmap.font.color = Color.new(255, 240, 150)
       @mod_badge.bitmap.draw_text(4, 40, 526, 18, "타이틀 맵: 방향키로 이동 후 [새 게임 / 이어하기 / 끝내기] 앞에서 Enter")
       @mod_badge.x = 6

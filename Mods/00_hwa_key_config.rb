@@ -11,6 +11,11 @@ module HwaKeyConfig
 # MelonLoader 스타일 콘솔 창 표시 여부 (기본 true)
 console = true
 
+# 창 크기 설정 (0이면 기본 544x416, 예: 1280 x 720, F7=프리셋 순환, F11=전체화면)
+window_width = 1280
+window_height = 720
+window_resizable = true
+
 # 스토리/대화/컷신 자동 스킵 (인게임에서 Ctrl 홀드 또는 F6 토글로도 제어 가능)
 story_skip = false
 
@@ -43,6 +48,9 @@ EOF
     unless content =~ /^\s*story_skip\s*=/i
       additions << "\n# 스토리/대화/컷신 자동 스킵 (인게임에서 Ctrl 홀드 또는 F6 토글로도 제어 가능)\nstory_skip = false\n"
     end
+    unless content =~ /^\s*window_width\s*=/i
+      additions << "\n# 창 크기 설정 (0이면 기본 544x416, 예: 1280 x 720, F7=프리셋 순환, F11=전체화면)\nwindow_width = 1280\nwindow_height = 720\nwindow_resizable = true\n"
+    end
     unless additions.empty?
       File.open(path, "a") { |f| f.write(additions.join) }
       ModLoader.info("Updated config with new keys: #{path}")
@@ -59,8 +67,11 @@ EOF
       File.open(default_path, "w") { |f| f.write(DEFAULT_TXT) }
     end
 
-    $mod_console       = true
-    $mod_story_skip    = false
+    $mod_console          = true
+    $mod_window_width     = 1280
+    $mod_window_height    = 720
+    $mod_window_resizable = true
+    $mod_story_skip       = false
     $mod_wall_trap_off = true
     $mod_all_trap_god  = false
     $mod_speed_boost   = false
@@ -78,6 +89,12 @@ EOF
         case k
         when "console"
           $mod_console = parse_bool(v, $mod_console)
+        when "window_width"
+          $mod_window_width = v.to_i
+        when "window_height"
+          $mod_window_height = v.to_i
+        when "window_resizable"
+          $mod_window_resizable = parse_bool(v, $mod_window_resizable)
         when "story_skip"
           $mod_story_skip = parse_bool(v, $mod_story_skip)
         when "wall_trap_off"
@@ -93,9 +110,9 @@ EOF
       ModLoader.log("HwaKeyConfig loaded: #{path}")
     end
     ModLoader.log(
-      "Config => console=#{$mod_console}, story_skip=#{$mod_story_skip}, " +
-      "wall_trap_off=#{$mod_wall_trap_off}, all_trap_god=#{$mod_all_trap_god}, " +
-      "speed_boost=#{$mod_speed_boost}, warp_map_id=#{$mod_warp_map_id}"
+      "Config => console=#{$mod_console}, window=#{$mod_window_width}x#{$mod_window_height}(resize=#{$mod_window_resizable}), " +
+      "story_skip=#{$mod_story_skip}, wall_trap_off=#{$mod_wall_trap_off}, " +
+      "all_trap_god=#{$mod_all_trap_god}, speed_boost=#{$mod_speed_boost}, warp_map_id=#{$mod_warp_map_id}"
     )
   end
 end
