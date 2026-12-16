@@ -30,6 +30,7 @@
 - `Game_Map#setup` / `Game_Interpreter#command_231, 354` (`Mods/02_wall_trap_disabler.rb`): 벽 트랩 무효화 및 전체 트랩 무적
 - `StorySkip` / `Game_Interpreter#command_101, 221..225, 230` / `Window_Message#update` (`Mods/03_story_skip.rb`): 단축키 없이 `hwa key`의 `story_skip` 실시간 연동
 - `WindowResize` / `Graphics.update` (`Mods/04_window_resize.rb`): `hwa key` 변경 감지 시 `WS_THICKFRAME | WS_MAXIMIZEBOX`, `AdjustWindowRectEx`, `SetWindowPos`로 창 해상도·보더리스 전체화면 실시간 반영
+- `HookDumper` (`Mods/05_hook_dumper.rb`): `hwa key`의 `dump_hooks = true` 저장 시 로컬 게임 폴더 `Mods\HookDump\`에 `RGSS_Reference.rb`(232개 클래스/모듈 시그니처), `Scripts_Source/`(109개 스크립트), `Maps_And_CommonEvents.txt`(맵·커먼이벤트·스위치·변수표), `Hookable_Summary.md` 자동 생성 (`.gitignore` 제외)
 
 ## 5. 실패 이력 (Dead Ends & Pitfalls)
 1. **Windows `ACP=65001` (UTF-8 Beta)에서 `Game.ini` 제목 깨짐:** 원본 `Game.ini`가 `CP949`로 인코딩되어 있어 창 제목이 깨졌음 → `Game.ini`를 `UTF-8`로 변환해 해결.

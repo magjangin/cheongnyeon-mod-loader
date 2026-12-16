@@ -32,6 +32,9 @@ speed_boost = false
 
 # 새 게임 시작 시 워프할 맵 ID (0=기본, 2=7층, 14=6층, 19=5층, 27=4층, 34=3층, 45=2층, 56=1층)
 warp_map_id = 0
+
+# 후킹 레퍼런스 덤프 생성 (true로 저장 시 Mods\HookDump\에 클래스/메서드/스크립트/스위치 전체 추출)
+dump_hooks = false
 EOF
 
   @listeners  = []
@@ -64,6 +67,9 @@ EOF
     unless content =~ /^\s*story_skip\s*=/i
       additions << "\n# 스토리/대화/컷신 자동 스킵 (선택지에서는 자동 정지)\nstory_skip = false\n"
     end
+    unless content =~ /^\s*dump_hooks\s*=/i
+      additions << "\n# 후킹 레퍼런스 덤프 생성 (true로 저장 시 Mods\\HookDump\\에 클래스/메서드/스크립트/스위치 전체 추출)\ndump_hooks = false\n"
+    end
     unless additions.empty?
       File.open(path, "a") { |f| f.write(additions.join) }
       ModLoader.info("Updated config with new keys: #{path}")
@@ -90,7 +96,8 @@ EOF
       :wall_trap_off     => $mod_wall_trap_off,
       :all_trap_god      => $mod_all_trap_god,
       :speed_boost       => $mod_speed_boost,
-      :warp_map_id       => $mod_warp_map_id
+      :warp_map_id       => $mod_warp_map_id,
+      :dump_hooks        => $mod_dump_hooks
     }
   end
 
@@ -115,6 +122,7 @@ EOF
     $mod_all_trap_god      = false
     $mod_speed_boost       = false
     $mod_warp_map_id       = 0
+    $mod_dump_hooks        = false
 
     Dir.glob(File.join(DIR_NAME, "*.txt")).sort.each do |path|
       next unless File.file?(path)
@@ -146,6 +154,8 @@ EOF
           $mod_speed_boost = parse_bool(v, $mod_speed_boost)
         when "warp_map_id"
           $mod_warp_map_id = v.to_i
+        when "dump_hooks"
+          $mod_dump_hooks = parse_bool(v, $mod_dump_hooks)
         end
       end
       ModLoader.log("HwaKeyConfig loaded: #{path}") unless is_reload
@@ -174,7 +184,8 @@ EOF
         "Config => console=#{$mod_console}, window=#{$mod_window_width}x#{$mod_window_height}" +
         "(resize=#{$mod_window_resizable}, borderless=#{$mod_window_borderless}), " +
         "story_skip=#{$mod_story_skip}, wall_trap_off=#{$mod_wall_trap_off}, " +
-        "all_trap_god=#{$mod_all_trap_god}, speed_boost=#{$mod_speed_boost}, warp_map_id=#{$mod_warp_map_id}"
+        "all_trap_god=#{$mod_all_trap_god}, speed_boost=#{$mod_speed_boost}, " +
+        "warp_map_id=#{$mod_warp_map_id}, dump_hooks=#{$mod_dump_hooks}"
       )
     end
   end
