@@ -25,11 +25,11 @@
 
 ## 4. 핵심 훅 및 트랩 구조
 - `ModLoader::Console` / `ModLoader.load_dlls` (`tools/install_modloader.py` → `Data\scripts.rvdata`): `Scene_Base#update` (`OnUpdate`), `Game_Map#setup` (`OnMapLoad`), `at_exit` (`OnUnload`)에 DLL 콜백 연결
-- `HwaKeyConfig.load_all` (`Mods/00_hwa_key_config.rb`): `hwa key\*.txt` 파싱 (`console`, `story_skip`, `wall_trap_off`, `all_trap_god`, `speed_boost`, `warp_map_id`)
-- `Scene_Map#do_load_game` (`Mods/01_title_visibility_fix.rb`): `Save#{file_id}.rvdata` 부재 시 크래시 방지 및 타이틀 상단 HUD 표시
+- `HwaKeyConfig` (`Mods/00_hwa_key_config.rb`): `hwa key\*.txt` 파싱 및 `Graphics.update` 기반 약 0.3초 주기 mtime/size 감시로 **실시간 핫리로드**(`HwaKeyConfig.on_reload`) 지원 (`console`, `window_width`, `window_height`, `window_resizable`, `window_borderless`, `story_skip`, `wall_trap_off`, `all_trap_god`, `speed_boost`, `warp_map_id`)
+- `Scene_Map#do_load_game` / `refresh_mod_badge` (`Mods/01_title_visibility_fix.rb`): `Save#{file_id}.rvdata` 부재 시 크래시 방지 및 타이틀 상단 HUD 실시간 갱신
 - `Game_Map#setup` / `Game_Interpreter#command_231, 354` (`Mods/02_wall_trap_disabler.rb`): 벽 트랩 무효화 및 전체 트랩 무적
-- `StorySkip` / `Game_Interpreter#command_101, 221..225, 230` / `Window_Message#update` (`Mods/03_story_skip.rb`): `story_skip` 설정, `Ctrl` 홀드, `F6` 토글 기반 스토리·컷신 스킵
-- `WindowResize` / `Graphics.update` (`Mods/04_window_resize.rb`): `WS_THICKFRAME | WS_MAXIMIZEBOX` 활성화, `AdjustWindowRectEx` + `SetWindowPos`로 시작 해상도(`1280×720` 등 커스텀 가능) 적용, `F7` 프리셋 순환, `F11` 보더리스 전체화면 토글
+- `StorySkip` / `Game_Interpreter#command_101, 221..225, 230` / `Window_Message#update` (`Mods/03_story_skip.rb`): 단축키 없이 `hwa key`의 `story_skip` 실시간 연동
+- `WindowResize` / `Graphics.update` (`Mods/04_window_resize.rb`): `hwa key` 변경 감지 시 `WS_THICKFRAME | WS_MAXIMIZEBOX`, `AdjustWindowRectEx`, `SetWindowPos`로 창 해상도·보더리스 전체화면 실시간 반영
 
 ## 5. 실패 이력 (Dead Ends & Pitfalls)
 1. **Windows `ACP=65001` (UTF-8 Beta)에서 `Game.ini` 제목 깨짐:** 원본 `Game.ini`가 `CP949`로 인코딩되어 있어 창 제목이 깨졌음 → `Game.ini`를 `UTF-8`로 변환해 해결.
