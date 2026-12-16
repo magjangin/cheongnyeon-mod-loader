@@ -16,6 +16,7 @@ RPG Maker VX (`RGSS202E.dll`, x86) 기반 인디 게임 **《청년이여 그곳
     - `RGSS_Reference.rb` : 런타임 전체 클래스·모듈(232개)과 싱글톤/인스턴스 메서드·파라미터 개수 덤프
     - `Scripts_Source/` + `Scripts_Index.txt` : 게임 내장 `scripts.rvdata` 109개 섹션 전체 소스 추출
     - `Maps_And_CommonEvents.txt` : 전 맵(73개)·커먼 이벤트(8개)·`$game_switches`/`$game_variables` ID-이름표
+    - `Audio_And_BGM.txt` : `Audio/BGM·BGS·ME·SE` 전체 파일 목록 및 맵·이벤트별 재생 BGM 매핑표
     - `Hookable_Summary.md` : 주요 후킹 포인트 및 Ruby/DLL 콜백 치트시트
 - **창 크기 실시간 조절 (`Mods/04_window_resize.rb`):**
   - 기본 544×416 고정 창 제한을 해제해 마우스 드래그 리사이즈 및 최대화 버튼을 활성화합니다.
