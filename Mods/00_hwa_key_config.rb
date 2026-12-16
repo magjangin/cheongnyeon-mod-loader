@@ -33,7 +33,7 @@ speed_boost = false
 # 새 게임 시작 시 워프할 맵 ID (0=기본, 2=7층, 14=6층, 19=5층, 27=4층, 34=3층, 45=2층, 56=1층)
 warp_map_id = 0
 
-# 후킹 레퍼런스 덤프 생성 (true로 저장 시 Mods\HookDump\에 클래스/메서드/스크립트/스위치 전체 추출)
+# 후킹 레퍼런스 덤프 생성 (true로 저장 시 게임 폴더 내 HookDump\에 클래스/메서드/스크립트/스위치 전체 추출)
 dump_hooks = false
 EOF
 
@@ -68,7 +68,7 @@ EOF
       additions << "\n# 스토리/대화/컷신 자동 스킵 (선택지에서는 자동 정지)\nstory_skip = false\n"
     end
     unless content =~ /^\s*dump_hooks\s*=/i
-      additions << "\n# 후킹 레퍼런스 덤프 생성 (true로 저장 시 Mods\\HookDump\\에 클래스/메서드/스크립트/스위치 전체 추출)\ndump_hooks = false\n"
+      additions << "\n# 후킹 레퍼런스 덤프 생성 (true로 저장 시 게임 폴더 내 HookDump\\에 클래스/메서드/스크립트/스위치 전체 추출)\ndump_hooks = false\n"
     end
     unless additions.empty?
       File.open(path, "a") { |f| f.write(additions.join) }

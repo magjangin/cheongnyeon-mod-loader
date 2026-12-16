@@ -2,12 +2,12 @@
 # ■ 05_hook_dumper.rb
 #   Unity의 Assembly-CSharp / dump.cs 처럼 이 게임에서 후킹 가능한 모든 클래스,
 #   메서드 시그니처, 원본 RGSS2 스크립트, 스위치/변수/맵/커먼이벤트를
-#   게임 폴더 내 'Mods\HookDump\'에 자동 생성합니다.
+#   게임 폴더 내 'HookDump\' (Mods 폴더 옆)에 자동 생성합니다.
 #   - hwa key\config.txt 에서 dump_hooks = true 로 저장하면 실시간으로 즉시 생성!
 #==============================================================================
 module HookDumper
-  OUT_DIR     = "Mods/HookDump"
-  SCRIPTS_DIR = "Mods/HookDump/Scripts_Source"
+  OUT_DIR     = "HookDump"
+  SCRIPTS_DIR = "HookDump/Scripts_Source"
 
   @dumped_this_toggle = false
 
@@ -236,7 +236,6 @@ module HookDumper
   end
 
   def self.run_dump!
-    Dir.mkdir("Mods") unless File.directory?("Mods")
     Dir.mkdir(OUT_DIR) unless File.directory?(OUT_DIR)
     log("Generating hookable reference dump into '#{OUT_DIR}'...")
     t0 = Time.now
