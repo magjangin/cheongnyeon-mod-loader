@@ -55,7 +55,8 @@ MODLOADER_RUBY = r'''#==========================================================
 module ModLoader
   VERSION  = "2.0.0"
   MODS_DIR = "Mods"
-  LOG_PATH = "Mods/modloader.log"
+  LOG_DIR  = "log"
+  LOG_PATH = "log/latest.log"
 
   @loaded_rb  = []
   @loaded_dll = []
@@ -193,7 +194,7 @@ module ModLoader
       Console.write_raw("[#{tag}] ", tag_color)
       Console.write_raw("#{msg}\r\n", msg_color)
     end
-    Dir.mkdir(MODS_DIR) unless File.directory?(MODS_DIR)
+    Dir.mkdir(LOG_DIR) unless File.directory?(LOG_DIR)
     File.open(LOG_PATH, "a") { |f| f.puts("[#{ts}] [#{tag}] #{msg}") }
   rescue Exception
   end
@@ -386,6 +387,11 @@ module ModLoader
   #--------------------------------------------------------------------------
   def self.load_all
     Dir.mkdir(MODS_DIR) unless File.directory?(MODS_DIR)
+    Dir.mkdir(LOG_DIR)  unless File.directory?(LOG_DIR)
+    if File.exist?(LOG_PATH)
+      prev_ts = File.mtime(LOG_PATH).strftime("%Y%m%d_%H%M%S") rescue Time.now.strftime("%Y%m%d_%H%M%S")
+      File.rename(LOG_PATH, "#{LOG_DIR}/modloader_#{prev_ts}.log") rescue nil
+    end
     File.open(LOG_PATH, "w") { |f| f.puts("=== Cheongnyeon ModLoader v#{VERSION} Start ===") } rescue nil
 
     if console_enabled_in_config?
