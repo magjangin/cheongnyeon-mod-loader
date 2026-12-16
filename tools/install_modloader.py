@@ -53,15 +53,17 @@ MODLOADER_RUBY = r'''#==========================================================
 #   - Native x86 DLL 로더 (Mods/*.dll, Mods/*/*.dll + 라이프사이클 콜백)
 #==============================================================================
 module ModLoader
-  VERSION          = "2.0.0"
+  VERSION          = "2.1.0"
   MODS_DIR         = "Mods"
+  CORE_DLL         = "CheongnyeonCore.dll"
   LOG_DIR          = "log"
   LOG_ARCHIVE_DIR  = "log/log-hwa"
   LOG_PATH         = "log/latest.log"
   MAX_ARCHIVE_LOGS = 10
 
-  @loaded_rb  = []
-  @loaded_dll = []
+  @loaded_rb       = []
+  @loaded_dll      = []
+  @core_active     = false
   @dll_on_update   = []
   @dll_on_map_load = []
   @dll_on_unload   = []
@@ -262,14 +264,43 @@ module ModLoader
   end
 
   #--------------------------------------------------------------------------
-  # ● Native x86 DLL 로더 (Mods/*.dll, Mods/*/*.dll)
+  # ● Native x86 Core & DLL 로더 (CheongnyeonCore.dll SEH 격리 + 폴백 지원)
   #--------------------------------------------------------------------------
+  def self.init_native_core
+    return false unless File.exist?(CORE_DLL)
+    @core_init           = Win32API.new(CORE_DLL, 'Core_Init', [], 'i')
+    @core_load_mod_w     = Win32API.new(CORE_DLL, 'Core_LoadModW', ['p', 'p'], 'i')
+    @core_get_summary    = Win32API.new(CORE_DLL, 'Core_GetLastSummary', [], 'l')
+    @core_dispatch_upd   = Win32API.new(CORE_DLL, 'Core_DispatchUpdate', [], 'v')
+    @core_dispatch_map   = Win32API.new(CORE_DLL, 'Core_DispatchMapLoad', ['i'], 'v')
+    @core_dispatch_unld  = Win32API.new(CORE_DLL, 'Core_DispatchUnload', [], 'v')
+    abi = @core_init.call
+    @core_active = (abi > 0)
+    dll_log("Native Core active: #{CORE_DLL} (HostAPI ABI v#{abi}, SEH crash isolation ON)") if @core_active
+    @core_active
+  rescue Exception => e
+    warn("Native Core init failed (#{e.message}), falling back to direct LoadLibraryW")
+    @core_active = false
+  end
+
+  def self.read_c_string(ptr, max_len = 512)
+    return nil unless ptr && ptr != 0
+    len = @lstrlen_a.call(ptr)
+    len = max_len if len > max_len
+    return nil if len <= 0
+    buf = "\0" * len
+    @rtl_move_memory.call(buf, ptr, len)
+    buf
+  end
+
   def self.load_dlls
     @load_library_w  ||= Win32API.new('kernel32', 'LoadLibraryW', ['p'], 'l')
     @get_proc_addr   ||= Win32API.new('kernel32', 'GetProcAddress', ['l', 'p'], 'l')
     @get_last_error  ||= Win32API.new('kernel32', 'GetLastError', [], 'l')
     @lstrlen_a       ||= Win32API.new('kernel32', 'lstrlenA', ['l'], 'i')
     @rtl_move_memory ||= Win32API.new('kernel32', 'RtlMoveMemory', ['p', 'l', 'l'], 'v')
+
+    init_native_core
 
     dll_files = (Dir.glob("#{MODS_DIR}/*.dll") + Dir.glob("#{MODS_DIR}/*/*.dll")).uniq.sort
     dll_files.each do |rel_path|
@@ -283,8 +314,21 @@ module ModLoader
         next
       end
 
-      win_rel = rel_path.gsub("/", "\\")
       full_path = File.expand_path(rel_path).gsub("/", "\\")
+      if @core_active
+        res = @core_load_mod_w.call(Console.utf8_to_utf16(full_path), rel_path)
+        if res < 0
+          err_code = (res <= -1000) ? -(res + 1000) : res
+          error("Core_LoadModW failed (code=#{err_code}): #{rel_path}")
+          next
+        end
+        summary = read_c_string(@core_get_summary.call) || rel_path
+        @loaded_dll << { :path => rel_path, :slot => res, :summary => summary }
+        dll_log("Loaded [#{desc}] #{summary}")
+        next
+      end
+
+      win_rel = rel_path.gsub("/", "\\")
       hmod = @load_library_w.call(Console.utf8_to_utf16(full_path))
       if hmod == 0
         err = @get_last_error.call
@@ -295,24 +339,14 @@ module ModLoader
       info_str = nil
       if @get_proc_addr.call(hmod, "Mod_GetInfo") != 0
         begin
-          fn_info = Win32API.new(win_rel, "Mod_GetInfo", [], 'l')
-          ptr = fn_info.call
-          if ptr && ptr != 0
-            len = @lstrlen_a.call(ptr)
-            len = 256 if len > 256
-            if len > 0
-              buf = "\0" * len
-              @rtl_move_memory.call(buf, ptr, len)
-              info_str = buf
-            end
-          end
+          ptr = Win32API.new(win_rel, "Mod_GetInfo", [], 'l').call
+          info_str = read_c_string(ptr, 256)
         rescue Exception => e
           warn("Mod_GetInfo error in #{rel_path}: #{e.message}")
         end
       end
 
       hooks = []
-      # OnLoad
       %w[Mod_OnLoad OnModLoad Initialize].each do |sym|
         if @get_proc_addr.call(hmod, sym) != 0
           begin
@@ -324,8 +358,6 @@ module ModLoader
           break
         end
       end
-
-      # OnUpdate
       %w[Mod_OnUpdate OnUpdate].each do |sym|
         if @get_proc_addr.call(hmod, sym) != 0
           @dll_on_update << [rel_path, Win32API.new(win_rel, sym, [], 'v')]
@@ -333,8 +365,6 @@ module ModLoader
           break
         end
       end
-
-      # OnMapLoad(int map_id)
       %w[Mod_OnMapLoad OnMapLoad].each do |sym|
         if @get_proc_addr.call(hmod, sym) != 0
           @dll_on_map_load << [rel_path, Win32API.new(win_rel, sym, ['i'], 'v')]
@@ -342,8 +372,6 @@ module ModLoader
           break
         end
       end
-
-      # OnUnload
       %w[Mod_OnUnload OnModUnload].each do |sym|
         if @get_proc_addr.call(hmod, sym) != 0
           @dll_on_unload << [rel_path, Win32API.new(win_rel, sym, [], 'v')]
@@ -360,28 +388,34 @@ module ModLoader
   end
 
   def self.dispatch_dll_update
-    return if @dll_on_update.empty?
-    @dll_on_update.each do |pair|
-      pair[1].call
+    if @core_active
+      @core_dispatch_upd.call
+      return
     end
+    return if @dll_on_update.empty?
+    @dll_on_update.each { |pair| pair[1].call }
   rescue Exception => e
     error("DLL OnUpdate error: #{e.message}")
   end
 
   def self.dispatch_dll_map_load(map_id)
-    return if @dll_on_map_load.empty?
-    @dll_on_map_load.each do |pair|
-      pair[1].call(map_id.to_i)
+    if @core_active
+      @core_dispatch_map.call(map_id.to_i)
+      return
     end
+    return if @dll_on_map_load.empty?
+    @dll_on_map_load.each { |pair| pair[1].call(map_id.to_i) }
   rescue Exception => e
     error("DLL OnMapLoad error: #{e.message}")
   end
 
   def self.dispatch_dll_unload
-    return if @dll_on_unload.empty?
-    @dll_on_unload.each do |pair|
-      pair[1].call rescue nil
+    if @core_active
+      @core_dispatch_unld.call rescue nil
+      return
     end
+    return if @dll_on_unload.empty?
+    @dll_on_unload.each { |pair| pair[1].call rescue nil }
   end
 
   #--------------------------------------------------------------------------

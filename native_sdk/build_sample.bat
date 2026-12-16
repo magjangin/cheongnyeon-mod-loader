@@ -15,8 +15,16 @@ if errorlevel 1 (
     exit /b 1
 )
 cd /d "%~dp0"
+
+echo [1/2] Building CheongnyeonCore.dll (x86)...
+cl /nologo /O2 /MT /LD cheongnyeon_core.c /Fe:"..\CheongnyeonCore.dll" /link /DEF:cheongnyeon_core.def /OUT:"..\CheongnyeonCore.dll" user32.lib
+if errorlevel 1 exit /b 1
+del /q cheongnyeon_core.obj ..\CheongnyeonCore.lib ..\CheongnyeonCore.exp 2>nul
+
+echo [2/2] Building SampleNativeMod.dll (x86)...
 cl /nologo /O2 /MT /LD sample_mod.c /Fe:"..\Mods\SampleNativeMod.dll" /link /DEF:sample_mod.def /OUT:"..\Mods\SampleNativeMod.dll"
 if errorlevel 1 exit /b 1
 del /q sample_mod.obj ..\Mods\SampleNativeMod.lib ..\Mods\SampleNativeMod.exp 2>nul
-echo [OK] Built ..\Mods\SampleNativeMod.dll (x86)
+
+echo [OK] Built CheongnyeonCore.dll and Mods\SampleNativeMod.dll (x86)
 endlocal

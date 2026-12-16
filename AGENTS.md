@@ -1,4 +1,4 @@
-# AGENTS.md — 청년이여 그곳을 나와라 RGSS2 ModLoader v2.0
+# AGENTS.md — 청년이여 그곳을 나와라 RGSS2 ModLoader v2.1
 
 ## 1. 대상 게임 및 버전 정보
 - **게임명:** 청년이여 그곳을 나와라 (제작: 275, v2.0.2, 인디사이드 `Completed_game/1382189`)
@@ -10,13 +10,13 @@
 
 ## 2. 아키텍처 및 데이터 경로
 - **아카이브:** `Game.rgss2a` (`RGSSAD\x00\x01`, 초기 키 `0xDEADCAFE`, 총 358개 파일 패킹)
-- **모드로더 주입 (`v2.0.0`):** `Data\scripts.rvdata`의 `Main` 직전(`index 106`)에 `ModLoader` 모듈 주입
+- **모드로더 주입 (`v2.1.0`):** `Data\scripts.rvdata`의 `Main` 직전(`index 106`)에 `ModLoader` 모듈 주입
   - **MelonLoader 스타일 콘솔 (`ModLoader::Console`):** `AllocConsole` + `SetConsoleOutputCP(65001)` + `MultiByteToWideChar` + `WriteConsoleW`로 한글 100% 무손실 컬러 콘솔 출력 (`hwa key\config.txt`의 `console = false`로 비활성화 가능)
   - **Ruby 모드 로드:** `H:\청년이여 그곳을 나와라\Mods\*.rb` 및 `Mods\*\init.rb`
-  - **Native x86 DLL 로드 (`ModLoader.load_dlls`):** `Mods\*.dll` 및 `Mods\*\*.dll` PE 헤더 사전 검증(x86/x64/.NET 판별) 후 `LoadLibraryW` 로드 + `GetProcAddress`로 라이프사이클 콜백(`Mod_GetInfo`, `Mod_OnLoad`, `Mod_OnUpdate`, `Mod_OnMapLoad`, `Mod_OnUnload`) 자동 바인딩
+  - **Native x86 DLL 코어 (`CheongnyeonCore.dll`):** 게임 루트에 배치되어 `Mods\*.dll`, `Mods\*\*.dll`을 `LOAD_WITH_ALTERED_SEARCH_PATH`로 로드하고, 모든 콜백(`Mod_GetInfo`, `Mod_Init`, `Mod_OnLoad`, `Mod_OnUpdate`, `Mod_OnMapLoad`, `Mod_OnUnload`)을 **SEH(`__try/__except`) 크래시 격리** 하에 실행. `CheongnyeonHostAPI`로 `eval_ruby`(`RGSSEval`), `hook_iat`, `patch_memory`, `find_pattern`, `get_rgss_export`, 스레드 안전 로깅 제공.
   - **로그:** 콘솔 창 + 게임 루트 `log\latest.log` 동시 기록 (이전 로그는 `log\log-hwa\modloader_YYYYMMDD_HHMMSS.log`로 최대 10개 자동 로테이션)
 - **사용자 설정:** `H:\청년이여 그곳을 나와라\hwa key\config.txt` (신규 키 자동 보완, `*.txt` 전체 로드)
-- **네이티브 SDK:** `native_sdk\cheongnyeon_mod_sdk.h`, `sample_mod.c`, `sample_mod.def`, `build_sample.bat` → `Mods\SampleNativeMod.dll` (x86)
+- **네이티브 SDK:** `native_sdk\cheongnyeon_core.c`, `cheongnyeon_mod_sdk.h`, `sample_mod.c`, `build_sample.bat` → `CheongnyeonCore.dll` & `Mods\SampleNativeMod.dll` (x86)
 
 ## 3. 설계 의도 (Rationale)
 - 게임 데이터(`Game.rgss2a`)를 매번 언팩·리팩하지 않고 `.rb` 및 `.dll` 파일만으로 기능을 추가/수정할 수 있도록 MelonLoader 스타일 로더를 내장함.

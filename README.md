@@ -1,14 +1,16 @@
-# 청년이여 그곳을 나와라 — RGSS2 ModLoader v2.0 (MelonLoader Style) & REA Analysis
+# 청년이여 그곳을 나와라 — RGSS2 ModLoader v2.1 (MelonLoader Style + Native SEH Core) & REA Analysis
 
 RPG Maker VX (`RGSS202E.dll`, x86) 기반 인디 게임 **《청년이여 그곳을 나와라》 (v2.0.2)**용 모드로더(MelonLoader 스타일 콘솔 + Native x86 DLL 로더 + Ruby 모드 로더), 스토리 스킵, `hwa key` 설정 로더, 벽 트랩 무효화 모드 및 REA 정적 분석 아카이브입니다.
 
 ## 주요 기능
 - **MelonLoader 스타일 컬러 콘솔 (`ModLoader::Console`):**
   - 게임 실행과 동시에 전용 콘솔 창(`AllocConsole` + `WriteConsoleW` UTF-16LE 한글 지원)이 함께 실행되며, 타임스탬프·태그별 색상 로그와 게임 루트 `log\latest.log`(이전 실행 로그는 `log\log-hwa\`에 최대 10개 자동 보관) 동시 기록을 제공합니다.
-- **Native x86 DLL 로더 (`ModLoader.load_dlls`):**
-  - `Mods\*.dll` 및 `Mods\*\*.dll`을 자동 스캔하여 PE 아키텍처(x86/x64/.NET)를 사전 검증한 뒤 `LoadLibraryW`로 로드합니다.
-  - 선택적 라이프사이클 콜백(`Mod_GetInfo`, `Mod_OnLoad`, `Mod_OnUpdate`, `Mod_OnMapLoad`, `Mod_OnUnload`)을 자동 바인딩하여 호출합니다.
-  - [`native_sdk/`](native_sdk/)에 C/C++ 헤더(`cheongnyeon_mod_sdk.h`), 샘플 DLL 소스(`sample_mod.c`), x86 빌드 스크립트(`build_sample.bat`)를 제공합니다.
+- **Native x86 DLL 코어 & 로더 (`CheongnyeonCore.dll` + `ModLoader.load_dlls`):**
+  - `Mods\*.dll` 및 `Mods\*\*.dll`을 자동 스캔하여 PE 아키텍처(x86/x64/.NET)를 사전 검증한 뒤 `LoadLibraryExW(LOAD_WITH_ALTERED_SEARCH_PATH)`로 서브폴더 의존 DLL까지 안전하게 로드합니다.
+  - **SEH 크래시 격리(`__try / __except`):** 사용자 DLL 내부에서 `0xC0000005` 등 네이티브 예외가 발생해도 게임이 종료되지 않고, 예외 코드를 로그에 기록한 뒤 해당 DLL만 자동 비활성화(`[FAULTED/DISABLED]`)합니다.
+  - **`CheongnyeonHostAPI` (`Mod_Init(const CheongnyeonHostAPI* host)`):** `hGameExe`, `hRgssDll`, `get_game_hwnd`, 스레드 안전 `log_info/warn/error`, `eval_ruby`(`RGSSEval`), `get_rgss_export`, `patch_memory`(`VirtualProtect` + `FlushInstructionCache`), `hook_iat`(PE IAT 후킹), `find_pattern`(AoB 스캐너)을 기본 제공합니다.
+  - 선택적 라이프사이클 콜백(`Mod_GetInfo`, `Mod_Init`, `Mod_OnLoad`, `Mod_OnUpdate`, `Mod_OnMapLoad`, `Mod_OnUnload`)을 단일 네이티브 디스패치(`Core_Dispatch*`)로 고속 호출합니다.
+  - [`native_sdk/`](native_sdk/)에 코어 소스(`cheongnyeon_core.c`), SDK 헤더(`cheongnyeon_mod_sdk.h`), 샘플 DLL(`sample_mod.c`), x86 빌드 스크립트(`build_sample.bat`)를 제공합니다.
 - **후킹 레퍼런스 자동 덤퍼 (`Mods/05_hook_dumper.rb` — Unity `Assembly-CSharp` / `dump.cs` 대응):**
   - `hwa key\config.txt`에서 `dump_hooks = true`로 저장하면 약 0.2초 만에 게임 폴더 내 `HookDump\`(`Mods\` 옆)에 아래 레퍼런스를 자동 생성합니다(원본 게임 데이터 보호를 위해 `.gitignore`로 Git 추적 제외).
     - `RGSS_Reference.rb` : 런타임 전체 클래스·모듈(232개)과 싱글톤/인스턴스 메서드·파라미터 개수 덤프

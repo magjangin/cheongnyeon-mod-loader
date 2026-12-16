@@ -1,0 +1,9 @@
+LIBRARY CheongnyeonCore
+EXPORTS
+    Core_Init
+    Core_LoadModW
+    Core_GetLastSummary
+    Core_GetLoadedCount
+    Core_DispatchUpdate
+    Core_DispatchMapLoad
+    Core_DispatchUnload
