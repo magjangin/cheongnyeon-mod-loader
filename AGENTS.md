@@ -14,7 +14,7 @@
   - **MelonLoader 스타일 콘솔 (`ModLoader::Console`):** `AllocConsole` + `SetConsoleOutputCP(65001)` + `MultiByteToWideChar` + `WriteConsoleW`로 한글 100% 무손실 컬러 콘솔 출력 (`hwa key\config.txt`의 `console = false`로 비활성화 가능)
   - **Ruby 모드 로드:** `H:\청년이여 그곳을 나와라\Mods\*.rb` 및 `Mods\*\init.rb`
   - **Native x86 DLL 로드 (`ModLoader.load_dlls`):** `Mods\*.dll` 및 `Mods\*\*.dll` PE 헤더 사전 검증(x86/x64/.NET 판별) 후 `LoadLibraryW` 로드 + `GetProcAddress`로 라이프사이클 콜백(`Mod_GetInfo`, `Mod_OnLoad`, `Mod_OnUpdate`, `Mod_OnMapLoad`, `Mod_OnUnload`) 자동 바인딩
-  - **로그:** 콘솔 창 + 게임 루트 `log\latest.log` 동시 기록 (이전 로그는 `log\modloader_YYYYMMDD_HHMMSS.log`로 자동 아카이브)
+  - **로그:** 콘솔 창 + 게임 루트 `log\latest.log` 동시 기록 (이전 로그는 `log\log-hwa\modloader_YYYYMMDD_HHMMSS.log`로 최대 10개 자동 로테이션)
 - **사용자 설정:** `H:\청년이여 그곳을 나와라\hwa key\config.txt` (신규 키 자동 보완, `*.txt` 전체 로드)
 - **네이티브 SDK:** `native_sdk\cheongnyeon_mod_sdk.h`, `sample_mod.c`, `sample_mod.def`, `build_sample.bat` → `Mods\SampleNativeMod.dll` (x86)
 

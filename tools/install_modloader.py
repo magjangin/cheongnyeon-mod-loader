@@ -53,10 +53,12 @@ MODLOADER_RUBY = r'''#==========================================================
 #   - Native x86 DLL 로더 (Mods/*.dll, Mods/*/*.dll + 라이프사이클 콜백)
 #==============================================================================
 module ModLoader
-  VERSION  = "2.0.0"
-  MODS_DIR = "Mods"
-  LOG_DIR  = "log"
-  LOG_PATH = "log/latest.log"
+  VERSION          = "2.0.0"
+  MODS_DIR         = "Mods"
+  LOG_DIR          = "log"
+  LOG_ARCHIVE_DIR  = "log/log-hwa"
+  LOG_PATH         = "log/latest.log"
+  MAX_ARCHIVE_LOGS = 10
 
   @loaded_rb  = []
   @loaded_dll = []
@@ -385,13 +387,31 @@ module ModLoader
   #--------------------------------------------------------------------------
   # ● 메인 로드 진입점
   #--------------------------------------------------------------------------
+  def self.archive_previous_log
+    return unless File.exist?(LOG_PATH)
+    Dir.mkdir(LOG_ARCHIVE_DIR) unless File.directory?(LOG_ARCHIVE_DIR)
+    prev_ts = File.mtime(LOG_PATH).strftime("%Y%m%d_%H%M%S") rescue Time.now.strftime("%Y%m%d_%H%M%S")
+    dest = "#{LOG_ARCHIVE_DIR}/modloader_#{prev_ts}.log"
+    idx = 1
+    while File.exist?(dest)
+      dest = "#{LOG_ARCHIVE_DIR}/modloader_#{prev_ts}_#{idx}.log"
+      idx += 1
+    end
+    File.rename(LOG_PATH, dest) rescue nil
+
+    # 최대 MAX_ARCHIVE_LOGS(10)개까지만 보관 (오래된 로그 자동 삭제)
+    archives = Dir.glob("#{LOG_ARCHIVE_DIR}/*.log").sort_by { |p| File.mtime(p).to_f rescue 0.0 }
+    while archives.size > MAX_ARCHIVE_LOGS
+      old = archives.shift
+      File.delete(old) rescue nil
+    end
+  rescue Exception
+  end
+
   def self.load_all
     Dir.mkdir(MODS_DIR) unless File.directory?(MODS_DIR)
     Dir.mkdir(LOG_DIR)  unless File.directory?(LOG_DIR)
-    if File.exist?(LOG_PATH)
-      prev_ts = File.mtime(LOG_PATH).strftime("%Y%m%d_%H%M%S") rescue Time.now.strftime("%Y%m%d_%H%M%S")
-      File.rename(LOG_PATH, "#{LOG_DIR}/modloader_#{prev_ts}.log") rescue nil
-    end
+    archive_previous_log
     File.open(LOG_PATH, "w") { |f| f.puts("=== Cheongnyeon ModLoader v#{VERSION} Start ===") } rescue nil
 
     if console_enabled_in_config?

@@ -4,7 +4,7 @@ RPG Maker VX (`RGSS202E.dll`, x86) 기반 인디 게임 **《청년이여 그곳
 
 ## 주요 기능
 - **MelonLoader 스타일 컬러 콘솔 (`ModLoader::Console`):**
-  - 게임 실행과 동시에 전용 콘솔 창(`AllocConsole` + `WriteConsoleW` UTF-16LE 한글 지원)이 함께 실행되며, 타임스탬프·태그별 색상 로그와 게임 루트 `log\latest.log`(이전 실행 로그는 타임스탬프 백업) 동시 기록을 제공합니다.
+  - 게임 실행과 동시에 전용 콘솔 창(`AllocConsole` + `WriteConsoleW` UTF-16LE 한글 지원)이 함께 실행되며, 타임스탬프·태그별 색상 로그와 게임 루트 `log\latest.log`(이전 실행 로그는 `log\log-hwa\`에 최대 10개 자동 보관) 동시 기록을 제공합니다.
 - **Native x86 DLL 로더 (`ModLoader.load_dlls`):**
   - `Mods\*.dll` 및 `Mods\*\*.dll`을 자동 스캔하여 PE 아키텍처(x86/x64/.NET)를 사전 검증한 뒤 `LoadLibraryW`로 로드합니다.
   - 선택적 라이프사이클 콜백(`Mod_GetInfo`, `Mod_OnLoad`, `Mod_OnUpdate`, `Mod_OnMapLoad`, `Mod_OnUnload`)을 자동 바인딩하여 호출합니다.
