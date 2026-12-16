@@ -30,13 +30,16 @@ class Scene_Map
     mod_orig_map_start
     if $game_map && $game_map.map_id == 1
       @mod_badge = Sprite.new
-      @mod_badge.bitmap = Bitmap.new(530, 44)
-      @mod_badge.bitmap.font.size = 15
+      @mod_badge.bitmap = Bitmap.new(534, 62)
+      @mod_badge.bitmap.font.size = 14
       @mod_badge.bitmap.font.color = Color.new(120, 255, 160)
-      status = "hwa key | 벽트랩무효:#{$mod_wall_trap_off ? 'ON' : 'OFF'}  무적:#{$mod_all_trap_god ? 'ON' : 'OFF'}  2배속:#{$mod_speed_boost ? 'ON' : 'OFF'}"
-      @mod_badge.bitmap.draw_text(4, 2, 522, 20, status)
+      dll_cnt = (defined?(ModLoader) && ModLoader.respond_to?(:loaded_dlls)) ? ModLoader.loaded_dlls.size : 0
+      status = "hwa key | 스킵:#{$mod_story_skip ? 'ON' : 'OFF'}  벽무효:#{$mod_wall_trap_off ? 'ON' : 'OFF'}  무적:#{$mod_all_trap_god ? 'ON' : 'OFF'}  2배속:#{$mod_speed_boost ? 'ON' : 'OFF'}  DLL:#{dll_cnt}"
+      @mod_badge.bitmap.draw_text(4, 2, 526, 18, status)
+      @mod_badge.bitmap.font.color = Color.new(140, 225, 255)
+      @mod_badge.bitmap.draw_text(4, 21, 526, 18, "스토리 스킵: Ctrl 홀드 또는 F6 토글 (선택지에서는 자동 정지)")
       @mod_badge.bitmap.font.color = Color.new(255, 240, 150)
-      @mod_badge.bitmap.draw_text(4, 22, 522, 20, "타이틀 맵: 방향키로 이동 후 [새 게임 / 이어하기 / 끝내기] 앞에서 Enter")
+      @mod_badge.bitmap.draw_text(4, 40, 526, 18, "타이틀 맵: 방향키로 이동 후 [새 게임 / 이어하기 / 끝내기] 앞에서 Enter")
       @mod_badge.x = 6
       @mod_badge.y = 6
       @mod_badge.z = 250

@@ -1,0 +1,7 @@
+LIBRARY SampleNativeMod
+EXPORTS
+    Mod_GetInfo
+    Mod_OnLoad
+    Mod_OnMapLoad
+    Mod_OnUpdate
+    Mod_OnUnload

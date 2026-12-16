@@ -8,6 +8,12 @@ module HwaKeyConfig
 # 청년이여 그곳을 나와라 - hwa key 설정
 # 값을 true / false (또는 on / off, 1 / 0)로 수정한 뒤 저장하고 게임을 실행하세요.
 
+# MelonLoader 스타일 콘솔 창 표시 여부 (기본 true)
+console = true
+
+# 스토리/대화/컷신 자동 스킵 (인게임에서 Ctrl 홀드 또는 F6 토글로도 제어 가능)
+story_skip = false
+
 # 벽 관련 트랩 무효화 (벽, 다른벽, 또다른벽2, 좌측 벽, 우측 벽 등)
 wall_trap_off = true
 
@@ -28,13 +34,33 @@ EOF
     default
   end
 
+  def self.ensure_missing_keys(path)
+    content = File.read(path)
+    additions = []
+    unless content =~ /^\s*console\s*=/i
+      additions << "\n# MelonLoader 스타일 콘솔 창 표시 여부 (기본 true)\nconsole = true\n"
+    end
+    unless content =~ /^\s*story_skip\s*=/i
+      additions << "\n# 스토리/대화/컷신 자동 스킵 (인게임에서 Ctrl 홀드 또는 F6 토글로도 제어 가능)\nstory_skip = false\n"
+    end
+    unless additions.empty?
+      File.open(path, "a") { |f| f.write(additions.join) }
+      ModLoader.info("Updated config with new keys: #{path}")
+    end
+  rescue Exception
+  end
+
   def self.load_all
     Dir.mkdir(DIR_NAME) unless File.directory?(DIR_NAME)
     default_path = File.join(DIR_NAME, "config.txt")
-    unless File.exist?(default_path)
+    if File.exist?(default_path)
+      ensure_missing_keys(default_path)
+    else
       File.open(default_path, "w") { |f| f.write(DEFAULT_TXT) }
     end
 
+    $mod_console       = true
+    $mod_story_skip    = false
     $mod_wall_trap_off = true
     $mod_all_trap_god  = false
     $mod_speed_boost   = false
@@ -50,6 +76,10 @@ EOF
         k = k.strip.downcase
         v = v.strip
         case k
+        when "console"
+          $mod_console = parse_bool(v, $mod_console)
+        when "story_skip"
+          $mod_story_skip = parse_bool(v, $mod_story_skip)
         when "wall_trap_off"
           $mod_wall_trap_off = parse_bool(v, $mod_wall_trap_off)
         when "all_trap_god"
@@ -62,7 +92,11 @@ EOF
       end
       ModLoader.log("HwaKeyConfig loaded: #{path}")
     end
-    ModLoader.log("Config => wall_trap_off=#{$mod_wall_trap_off}, all_trap_god=#{$mod_all_trap_god}, speed_boost=#{$mod_speed_boost}, warp_map_id=#{$mod_warp_map_id}")
+    ModLoader.log(
+      "Config => console=#{$mod_console}, story_skip=#{$mod_story_skip}, " +
+      "wall_trap_off=#{$mod_wall_trap_off}, all_trap_god=#{$mod_all_trap_god}, " +
+      "speed_boost=#{$mod_speed_boost}, warp_map_id=#{$mod_warp_map_id}"
+    )
   end
 end
 
