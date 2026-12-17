@@ -1,3 +1,5 @@
+[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
+
 # 청년이여 그곳을 나와라 — RGSS2 ModLoader v2.1 (MelonLoader Style + Native SEH Core) & REA Analysis
 
 RPG Maker VX (`RGSS202E.dll`, x86) 기반 인디 게임 **《청년이여 그곳을 나와라》 (v2.0.2)**용 모드로더(MelonLoader 스타일 콘솔 + Native x86 DLL 로더 + Ruby 모드 로더), 스토리 스킵, `hwa key` 설정 로더, 벽 트랩 무효화 모드 및 REA 정적 분석 아카이브입니다.
