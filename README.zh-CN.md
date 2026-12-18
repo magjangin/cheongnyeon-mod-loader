@@ -1,6 +1,6 @@
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-> 本文是韩文 README 的翻译。链接的文档均为韩文。
+> 本文是韩文 README 的翻译。（`AGENTS.md` 为韩文。）
 
 # 청년이여 그곳을 나와라 — RGSS2 ModLoader v2.1 (MelonLoader Style + Native SEH Core) & REA Analysis
 
@@ -52,5 +52,5 @@ deploy.bat
 
 ## 文档
 - [AGENTS.md](AGENTS.md) — 项目交接·架构·失败记录
-- [docs/REA_ANALYSIS.md](docs/REA_ANALYSIS.md) — 使用 `rea-hwa` + Ghidra 12.2 进行静态分析的结果
-- [docs/TRAPS_ANALYSIS.md](docs/TRAPS_ANALYSIS.md) — 所有楼层（7 层～1 层）的陷阱·公共事件分析
+- [docs-zh-CN/REA_ANALYSIS.md](docs-zh-CN/REA_ANALYSIS.md) — 使用 `rea-hwa` + Ghidra 12.2 进行静态分析的结果
+- [docs-zh-CN/TRAPS_ANALYSIS.md](docs-zh-CN/TRAPS_ANALYSIS.md) — 所有楼层（7 层～1 层）的陷阱·公共事件分析

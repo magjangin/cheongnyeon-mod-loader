@@ -1,3 +1,5 @@
+[한국어](TRAPS_ANALYSIS.md) · [English](../docs-en/TRAPS_ANALYSIS.md) · [日本語](../docs-ja/TRAPS_ANALYSIS.md) · [简体中文](../docs-zh-CN/TRAPS_ANALYSIS.md)
+
 # 전 층 트랩 및 게임오버 구조 분석
 
 ## 1. 공통 게임오버 파이프라인

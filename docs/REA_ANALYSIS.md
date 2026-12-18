@@ -1,3 +1,5 @@
+[한국어](REA_ANALYSIS.md) · [English](../docs-en/REA_ANALYSIS.md) · [日本語](../docs-ja/REA_ANALYSIS.md) · [简体中文](../docs-zh-CN/REA_ANALYSIS.md)
+
 # REA (`rea-hwa`) 정적 분석 보고서
 
 - **분석 대상:** `H:\청년이여 그곳을 나와라` (SHA-256 디렉터리 트리: `587640cea00a2f690a6c97005e60154d66f852ddad4bac947ec3c07fdd3d2e75`)

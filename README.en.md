@@ -1,6 +1,6 @@
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-> This is a translation of the Korean README. Linked documents are written in Korean.
+> This is a translation of the Korean README. (`AGENTS.md` is written in Korean.)
 
 # 청년이여 그곳을 나와라 — RGSS2 ModLoader v2.1 (MelonLoader Style + Native SEH Core) & REA Analysis
 
@@ -52,5 +52,5 @@ deploy.bat
 
 ## Documentation
 - [AGENTS.md](AGENTS.md) — project handover, architecture, failure history
-- [docs/REA_ANALYSIS.md](docs/REA_ANALYSIS.md) — results of static analysis with `rea-hwa` + Ghidra 12.2
-- [docs/TRAPS_ANALYSIS.md](docs/TRAPS_ANALYSIS.md) — analysis of traps and common events on every floor (7th to 1st floor)
+- [docs-en/REA_ANALYSIS.md](docs-en/REA_ANALYSIS.md) — results of static analysis with `rea-hwa` + Ghidra 12.2
+- [docs-en/TRAPS_ANALYSIS.md](docs-en/TRAPS_ANALYSIS.md) — analysis of traps and common events on every floor (7th to 1st floor)
